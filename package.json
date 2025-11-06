@@ -9,6 +9,8 @@
     "lint": "eslint --ext .ts src/ test/",
     "format": "npm run format:check -- --write",
     "format:check": "prettier --check \"**/*.{md,json}\" \"{src,test}/**/*.ts\"",
+    "prisma:generate-alt": "prisma generate --schema=prisma/casbin_rules.prisma",
+    "pretest": "npm run prisma:generate-alt",
     "test": "jest --forceExit"
   },
   "devDependencies": {

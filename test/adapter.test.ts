@@ -146,8 +146,12 @@ test(
 test(
   'TestAdapterWithCustomTableName',
   async () => {
-    const prisma = new PrismaClient();
-    const a = await PrismaAdapter.newAdapter(prisma);
+    // Use alternative Prisma Client with @@map("casbin_rules")
+    const { PrismaClient: PrismaClientAlt } = await import(
+      '@prisma/client-alt'
+    );
+    const prisma = new PrismaClientAlt();
+    const a = await PrismaAdapter.newAdapter(prisma as any);
 
     try {
       // Test that savePolicy works correctly with @@map("casbin_rules")
