@@ -21,8 +21,10 @@ jobs:
         with:
           node-version: 20
       - run: mysql --host 127.0.0.1 --port 3306 -uroot -p -e "source ./prisma/casbin_rule.sql"
+      - run: mysql --host 127.0.0.1 --port 3306 -uroot -p -e "source ./prisma/casbin_rules.sql"
       - run: npm i
       - run: npx prisma generate
+      - run: npx prisma generate --schema=prisma/casbin_rules.prisma
       - run: npm run format:check
       - run: npm run lint
       - run: npx jest --coverage --forceExit

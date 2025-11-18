@@ -142,3 +142,63 @@ test(
   },
   60 * 1000
 );
+
+test(
+  'TestAdapterWithCustomTableName',
+  async () => {
+    // Use alternative Prisma Client with @@map("casbin_rules")
+    const { PrismaClient: PrismaClientAlt } = await import(
+      '@prisma/client-alt'
+    );
+    const prisma = new PrismaClientAlt();
+    const a = await PrismaAdapter.newAdapter(prisma as any);
+
+    try {
+      // Test that savePolicy works correctly with @@map("casbin_rules")
+      // This test verifies that the adapter uses deleteMany() instead of
+      // hardcoded table name, so it works with custom table names via @@map
+      let e = await newEnforcer(
+        'examples/rbac_model.conf',
+        'examples/rbac_policy.csv'
+      );
+
+      // Save policy should use deleteMany() which respects @@map
+      await a.savePolicy(e.getModel());
+
+      // Clear and reload to verify save worked correctly
+      e.clearPolicy();
+      await a.loadPolicy(e.getModel());
+
+      testGetPolicy(e, [
+        ['alice', 'data1', 'read'],
+        ['bob', 'data2', 'write'],
+        ['data2_admin', 'data2', 'read'],
+        ['data2_admin', 'data2', 'write'],
+      ]);
+
+      // Test that savePolicy correctly deletes all records before inserting
+      // Add some policies first
+      await a.addPolicy('', 'p', ['test_user', 'test_resource', 'read']);
+
+      // Save policy again - this should delete all existing records including the one we just added
+      e = await newEnforcer(
+        'examples/rbac_model.conf',
+        'examples/rbac_policy.csv'
+      );
+      await a.savePolicy(e.getModel());
+
+      // Verify that only the policies from the CSV file exist (test_user should be gone)
+      e.clearPolicy();
+      await a.loadPolicy(e.getModel());
+      testGetPolicy(e, [
+        ['alice', 'data1', 'read'],
+        ['bob', 'data2', 'write'],
+        ['data2_admin', 'data2', 'read'],
+        ['data2_admin', 'data2', 'write'],
+      ]);
+    } finally {
+      await a.close();
+    }
+  },
+  60 * 1000
+);
